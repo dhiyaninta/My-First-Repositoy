@@ -1,0 +1,425 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Realistic Pink Tulip</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    background: #090807;
+    overflow: hidden;
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+canvas {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.light {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(
+        ellipse at 30% 0%,
+        rgba(255, 210, 150, 0.16),
+        transparent 65%
+    );
+}
+</style>
+</head>
+
+<body>
+
+<canvas id="bouquet" width="600" height="850"></canvas>
+<div class="light"></div>
+
+<script>
+const canvas = document.getElementById("bouquet");
+const ctx = canvas.getContext("2d");
+
+const W = canvas.width;
+const H = canvas.height;
+
+function shape(points, color) {
+    ctx.beginPath();
+    ctx.moveTo(points[0][0], points[0][1]);
+
+    for (let i = 1; i < points.length; i++) {
+        ctx.lineTo(points[i][0], points[i][1]);
+    }
+
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.fill();
+}
+
+function gradient(x1, y1, x2, y2, colors) {
+    const g = ctx.createLinearGradient(x1, y1, x2, y2);
+
+    colors.forEach((color, i) => {
+        g.addColorStop(i / (colors.length - 1), color);
+    });
+
+    return g;
+}
+
+// Posisi bunga
+const flowers = [
+    [300, 190, 1.10, 0],
+    [235, 210, 1.00, -0.25],
+    [365, 215, 1.05, 0.25],
+    [175, 265, 1.00, -0.35],
+    [425, 265, 1.00, 0.35],
+    [265, 270, 1.15, -0.10],
+    [340, 280, 1.15, 0.15],
+    [210, 325, 1.05, -0.30],
+    [390, 330, 1.05, 0.30],
+    [300, 350, 1.20, 0]
+];
+
+// Menggambar kelopak tulip
+function petal(x, y, w, h, angle, colors) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+
+    ctx.bezierCurveTo(
+        -w * 0.7, -h * 0.08,
+        -w * 0.65, -h * 0.65,
+        -w * 0.28, -h
+    );
+
+    ctx.quadraticCurveTo(
+        0, -h * 0.87,
+        w * 0.24, -h * 1.03
+    );
+
+    ctx.bezierCurveTo(
+        w * 0.65, -h * 0.65,
+        w * 0.60, -h * 0.12,
+        0, 0
+    );
+
+    ctx.fillStyle = gradient(
+        -w / 2, -h, w / 2, 0, colors
+    );
+
+    ctx.fill();
+
+    // Urat kelopak halus
+    ctx.save();
+    ctx.clip();
+
+    for (let i = -3; i <= 3; i++) {
+        ctx.beginPath();
+        ctx.moveTo(i * 3, 0);
+        ctx.quadraticCurveTo(
+            i * 8, -h * 0.45,
+            i * 7, -h
+        );
+
+        ctx.strokeStyle = "rgba(255,210,210,0.13)";
+        ctx.lineWidth = 1.3;
+        ctx.stroke();
+    }
+
+    ctx.restore();
+    ctx.restore();
+}
+
+function tulip(x, y, scale, angle) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    ctx.scale(scale, scale);
+
+    // Kelopak belakang
+    petal(0, 0, 55, 100, 0, [
+        "#ffd0c9", "#d66c78", "#742b40"
+    ]);
+
+    // Kelopak kiri
+    petal(-12, 0, 42, 88, -0.25, [
+        "#f5b0b1", "#c45a70", "#692638"
+    ]);
+
+    // Kelopak kanan
+    petal(12, 0, 42, 92, 0.25, [
+        "#ffb9ba", "#d56a80", "#792a41"
+    ]);
+
+    // Kelopak depan
+    petal(0, 4, 55, 75, 0.04, [
+        "#ffc4bd", "#ed8995", "#b44562", "#70263e"
+    ]);
+
+    ctx.restore();
+}
+
+// Batang
+function stem(x, y) {
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+
+    ctx.quadraticCurveTo(
+        x, 470, 300, 650
+    );
+
+    ctx.strokeStyle = gradient(
+        x - 4, y, x + 6, 650,
+        ["#859957", "#48632d", "#263b1c"]
+    );
+
+    ctx.lineWidth = 9;
+    ctx.lineCap = "round";
+    ctx.stroke();
+}
+
+// Daun
+function leaf(x, y, tx, ty, width) {
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+
+    ctx.quadraticCurveTo(
+        tx - width, ty + 35, tx, ty
+    );
+
+    ctx.quadraticCurveTo(
+        tx + width, ty + 100, x, y
+    );
+
+    ctx.fillStyle = gradient(
+        tx, ty, x, y,
+        ["#a4a96c", "#617b42", "#283c24"]
+    );
+
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.quadraticCurveTo(tx, ty + 80, tx, ty);
+    ctx.strokeStyle = "#87945c";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+}
+
+// Kertas pembungkus belakang
+function backPaper() {
+    shape([
+        [90, 260],
+        [150, 225],
+        [250, 270],
+        [300, 240],
+        [420, 230],
+        [510, 270],
+        [470, 430],
+        [330, 650],
+        [270, 650],
+        [130, 430]
+    ], gradient(
+        100, 240, 500, 600,
+        ["#b99b76", "#806348", "#493525"]
+    ));
+}
+
+// Pembungkus depan
+function frontPaper() {
+    shape([
+        [115, 385],
+        [200, 460],
+        [300, 535],
+        [405, 460],
+        [485, 385],
+        [425, 510],
+        [330, 650],
+        [350, 740],
+        [250, 740],
+        [270, 650],
+        [170, 510]
+    ], gradient(
+        100, 400, 450, 700,
+        ["#d1b48e", "#a88a68", "#73583e"]
+    ));
+
+    shape([
+        [115, 385],
+        [300, 550],
+        [300, 650],
+        [170, 510]
+    ], gradient(
+        120, 400, 310, 650,
+        ["#d4b894", "#8e6d4d"]
+    ));
+
+    shape([
+        [485, 385],
+        [300, 550],
+        [300, 650],
+        [425, 510]
+    ], gradient(
+        450, 390, 300, 650,
+        ["#b99a75", "#6e5037"]
+    ));
+
+    // Lipatan kertas
+    ctx.strokeStyle = "rgba(65,40,25,0.45)";
+    ctx.lineWidth = 3;
+
+    ctx.beginPath();
+    ctx.moveTo(115, 385);
+    ctx.lineTo(300, 550);
+    ctx.lineTo(485, 385);
+    ctx.stroke();
+}
+
+// Pita satin
+function ribbon() {
+    const pink = gradient(
+        230, 610, 360, 710,
+        ["#ffc0bd", "#d77783", "#973e51"]
+    );
+
+    shape([
+        [290, 645], [270, 680],
+        [240, 755], [270, 745],
+        [285, 760], [310, 660]
+    ], pink);
+
+    shape([
+        [310, 645], [340, 680],
+        [365, 755], [340, 745],
+        [325, 760], [290, 660]
+    ], pink);
+
+    ctx.fillStyle = pink;
+
+    ctx.beginPath();
+    ctx.moveTo(300, 645);
+    ctx.bezierCurveTo(
+        210, 565, 195, 680, 300, 650
+    );
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(300, 645);
+    ctx.bezierCurveTo(
+        390, 565, 405, 680, 300, 650
+    );
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.ellipse(
+        300, 647, 18, 13, 0, 0, Math.PI * 2
+    );
+    ctx.fillStyle = "#b94e68";
+    ctx.fill();
+}
+
+// Partikel kelopak
+const particles = [];
+
+for (let i = 0; i < 45; i++) {
+    particles.push({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        size: 2 + Math.random() * 5,
+        speed: 0.3 + Math.random() * 0.8,
+        phase: Math.random() * 6
+    });
+}
+
+function drawParticles(t) {
+    particles.forEach(p => {
+        p.y += p.speed;
+        p.x += Math.sin(t * 0.001 + p.phase) * 0.4;
+
+        if (p.y > H) {
+            p.y = -10;
+            p.x = Math.random() * W;
+        }
+
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(t * 0.001 + p.phase);
+        ctx.globalAlpha = 0.65;
+
+        ctx.fillStyle = "#e78b98";
+        ctx.fillRect(
+            -p.size / 2, -p.size / 2,
+            p.size, p.size * 1.5
+        );
+
+        ctx.restore();
+    });
+}
+
+// Animasi utama
+function animate(t) {
+    ctx.clearRect(0, 0, W, H);
+
+    ctx.fillStyle = "#090807";
+    ctx.fillRect(0, 0, W, H);
+
+    // Spotlight
+    const light = ctx.createRadialGradient(
+        180, 0, 10, 300, 300, 650
+    );
+
+    light.addColorStop(0, "#493426");
+    light.addColorStop(0.5, "#1c1510");
+    light.addColorStop(1, "#090807");
+
+    ctx.fillStyle = light;
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.save();
+
+    // Buket bergoyang lembut
+    ctx.translate(300, 650);
+    ctx.rotate(Math.sin(t * 0.0015) * 0.015);
+    ctx.translate(-300, -650);
+
+    backPaper();
+
+    flowers.forEach(f => stem(f[0], f[1]));
+
+    leaf(285, 570, 145, 335, 45);
+    leaf(315, 570, 455, 335, 45);
+    leaf(290, 550, 225, 350, 35);
+    leaf(310, 550, 375, 350, 35);
+
+    flowers.forEach(f => {
+        tulip(f[0], f[1], f[2], f[3]);
+    });
+
+    frontPaper();
+    ribbon();
+
+    ctx.restore();
+
+    drawParticles(t);
+
+    requestAnimationFrame(animate);
+}
+
+requestAnimationFrame(animate);
+</script>
+
+</body>
+</html>
